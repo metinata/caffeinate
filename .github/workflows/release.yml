@@ -44,6 +44,12 @@ jobs:
             throw "Tag $env:GITHUB_REF_NAME does not match version $version in Cargo.toml"
           }
 
+      # The tag may be pushed together with the commit, before CI has run on it.
+      # The ARM64 build cannot run on this x64 runner, so x64 tests both.
+      - name: Test
+        if: matrix.target == 'x86_64-pc-windows-msvc'
+        run: cargo test --locked
+
       - name: Build
         run: cargo build --release --locked --target $env:TARGET
 

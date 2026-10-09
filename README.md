@@ -11,14 +11,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/metinata/caffeinate-win/actions/workflows/ci.yml"><img src="https://github.com/metinata/caffeinate-win/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/metinata/caffeinate-win/releases/latest"><img src="https://img.shields.io/github/v/release/metinata/caffeinate-win" alt="Latest release"></a>
+  <a href="https://github.com/metinata/caffeinate/actions/workflows/ci.yml"><img src="https://github.com/metinata/caffeinate/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/metinata/caffeinate/releases/latest"><img src="https://img.shields.io/github/v/release/metinata/caffeinate" alt="Latest release"></a>
+  <a href="https://github.com/microsoft/winget-pkgs/tree/master/manifests/m/metinata/caffeinate"><img src="https://img.shields.io/winget/v/metinata.caffeinate?label=winget" alt="winget"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6" alt="Windows 10 and 11">
 </p>
 
 <p align="center">
-  <img src="docs/assets/demo.svg" width="680" alt="Examples: caffeinate keeps the PC awake until Ctrl+C; caffeinate -d -t 3600 keeps the screen on for an hour; caffeinate robocopy keeps the PC awake while a copy runs; caffeinate -u -t 1 turns the screen on">
+  <img src="docs/assets/demo.svg" width="680" alt="Examples: caffeinate, your PC won't sleep, the screen can still turn off; caffeinate -d, your PC won't sleep and the screen stays on; caffeinate -d -t 3600, the same for 1 hour; caffeinate winget upgrade --all, then caffeinate -u -t 1, your PC won't sleep until all your apps are updated, then the screen turns on by itself">
+</p>
+
+<p align="center">
+  <a href="#installation"><img src="docs/assets/winget.svg" width="360" alt="Install with winget: winget install caffeinate"></a>
 </p>
 
 ## Features
@@ -39,16 +44,23 @@
 
 ## Installation
 
-Run this in PowerShell:
+With [winget](https://learn.microsoft.com/windows/package-manager/winget/), the
+package manager built into Windows 11 and recent versions of Windows 10:
 
 ```powershell
-irm https://github.com/metinata/caffeinate-win/releases/latest/download/install.ps1 | iex
+winget install caffeinate
 ```
 
-The [install script](install.ps1) downloads the latest release for your machine, checks
-its SHA-256 checksum, puts `caffeinate.exe` in `%LOCALAPPDATA%\Programs\caffeinate`
-and adds that folder to your `PATH`. It needs no administrator rights. Run it again
-to update.
+Or with the [install script](install.ps1), in PowerShell:
+
+```powershell
+irm https://github.com/metinata/caffeinate/releases/latest/download/install.ps1 | iex
+```
+
+The install script downloads the latest release for your machine, checks its
+SHA-256 checksum, puts `caffeinate.exe` in `%LOCALAPPDATA%\Programs\caffeinate` and
+adds that folder to your `PATH`. Neither way needs administrator rights. To update,
+run `winget upgrade caffeinate`, or the install script again.
 
 <details>
 <summary><b>Other ways to install</b></summary>
@@ -56,7 +68,7 @@ to update.
 #### Download
 
 Download the zip for your machine from the
-[latest release](https://github.com/metinata/caffeinate-win/releases/latest),
+[latest release](https://github.com/metinata/caffeinate/releases/latest),
 `x86_64` for most PCs or `aarch64` for Windows on ARM, and extract `caffeinate.exe`
 into a folder on your `PATH`.
 
@@ -65,24 +77,36 @@ Each release comes with SHA-256 checksums and
 To check that a download was built from this repository by its release workflow:
 
 ```console
-> gh attestation verify caffeinate-x86_64-pc-windows-msvc.zip --repo metinata/caffeinate-win
+> gh attestation verify caffeinate-x86_64-pc-windows-msvc.zip --owner metinata
 ```
+
+The command checks the account rather than `--repo`, because v0.1.0 was built
+before this repository was renamed from `caffeinate-win`.
 
 #### Build from source
 
 With [Rust](https://rustup.rs) 1.85 or newer and the MSVC build tools
 (Visual Studio's "Desktop development with C++" workload):
 
-```console
-> cargo install --git https://github.com/metinata/caffeinate-win --locked
+```powershell
+$env:RUSTFLAGS = '-C target-feature=+crt-static'
+cargo install --git https://github.com/metinata/caffeinate --locked
 ```
 
-winget and Scoop packages are planned.
+`cargo install` does not read the repository's `.cargo/config.toml`, so
+`RUSTFLAGS` links the C runtime statically instead; without it, the program
+needs the Visual C++ Redistributable.
 
 </details>
 
 <details>
 <summary><b>Uninstall</b></summary>
+
+With winget:
+
+```powershell
+winget uninstall caffeinate
+```
 
 If you used the install script, delete its folder and take it off your `PATH`:
 
@@ -155,10 +179,10 @@ utility started in the background.
 ### Examples
 
 ```powershell
-# Keep the system awake until Ctrl+C
+# Keep the system awake until Ctrl+C (the display can still turn off)
 caffeinate
 
-# Keep the display on for an hour
+# Keep the system awake and the display on for an hour
 caffeinate -d -t 3600
 
 # Keep the system awake while a build runs
@@ -170,8 +194,8 @@ caffeinate -w (Get-Process -Name robocopy | Select-Object -First 1).Id
 # Keep the system awake, but only while plugged in
 caffeinate -s
 
-# Turn the display on, as a key press would
-caffeinate -u -t 1
+# Keep the system awake while all apps update, then turn the display on
+caffeinate winget upgrade --all; caffeinate -u -t 1
 ```
 
 ### Exit status
@@ -230,13 +254,6 @@ See [docs/design.md](docs/design.md) for the full design.
 As on macOS, caffeinate only prevents *automatic* sleep. Sleep you trigger yourself
 (Start → Power → Sleep, the power button, or closing the lid, depending on your power
 settings) still happens.
-
-## Alternatives
-
-- [PowerToys Awake](https://learn.microsoft.com/windows/powertoys/awake): a
-  keep-awake tool with a tray icon, part of Microsoft PowerToys.
-- [PSCaffeinate](https://www.powershellgallery.com/packages/PSCaffeinate): a
-  PowerShell module with caffeinate-style options.
 
 ## Contributing
 

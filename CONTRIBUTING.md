@@ -5,7 +5,7 @@ documentation fixes and pull requests are all welcome.
 
 ## Issues
 
-- Search the [existing issues](https://github.com/metinata/caffeinate-win/issues)
+- Search the [existing issues](https://github.com/metinata/caffeinate/issues)
   first; someone may have reported the same thing.
 - For bugs, use the bug report form. The output of `caffeinate --version`, your
   Windows version and the exact command make a bug much easier to fix.
@@ -26,8 +26,8 @@ You need:
 Then:
 
 ```console
-> git clone https://github.com/metinata/caffeinate-win
-> cd caffeinate-win
+> git clone https://github.com/metinata/caffeinate
+> cd caffeinate
 > cargo build
 > cargo run -- -d -t 5
 ```
@@ -89,11 +89,28 @@ For maintainers:
    > git push origin main vX.Y.Z
    ```
 
-The release workflow checks that the tag matches `Cargo.toml`, builds x86_64 and
-ARM64 zips with checksums and provenance attestations, and publishes a GitHub
+The release workflow checks that the tag matches `Cargo.toml`, runs the tests,
+builds x86_64 and ARM64 zips with checksums and provenance attestations, and
+publishes a GitHub
 release with the changelog section as its notes. The release also carries
 `install.ps1`, which the installation command in the README downloads from the
 latest release; keep the zip names it expects (`caffeinate-<target>.zip`) stable.
+
+4. Once the release is published, update the winget package. This opens a pull
+   request at [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs)
+   with [wingetcreate](https://github.com/microsoft/winget-create)
+   (`winget install wingetcreate`), which asks you to sign in to GitHub:
+
+   ```powershell
+   $v = 'X.Y.Z'
+   $base = "https://github.com/metinata/caffeinate/releases/download/v$v"
+   wingetcreate update metinata.caffeinate --version $v --submit --urls `
+     "$base/caffeinate-x86_64-pc-windows-msvc.zip|x64" `
+     "$base/caffeinate-aarch64-pc-windows-msvc.zip|arm64"
+   ```
+
+The winget package is updated by hand on purpose: automating it would mean
+storing a token that can write to the repository in its secrets.
 
 ## License
 

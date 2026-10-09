@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for taking the time to report a bug! To report a security vulnerability,
-        follow [SECURITY.md](https://github.com/metinata/caffeinate-win/blob/main/SECURITY.md) instead.
+        follow [SECURITY.md](https://github.com/metinata/caffeinate/blob/main/SECURITY.md) instead.
 
   - type: input
     id: version

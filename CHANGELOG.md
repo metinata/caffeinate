@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The install script installs the ARM64 build on ARM64 machines also when it runs
+  in an x64 PowerShell, which sees an x64 machine under emulation.
+- The install script can update caffeinate while it runs, and no longer adds its
+  folder to `PATH` again when it is there already, written another way (with
+  `%LOCALAPPDATA%`, a trailing backslash or quotes).
+- The README's command to build from source links the C runtime statically, so
+  the program it builds runs without the Visual C++ Redistributable, like the
+  release builds.
+
 ## [0.1.0] - 2026-10-09
 
 ### Added
@@ -31,5 +42,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   attestations, and a PowerShell installer that sets caffeinate up for the
   current user.
 
-[Unreleased]: https://github.com/metinata/caffeinate-win/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/metinata/caffeinate-win/releases/tag/v0.1.0
+[Unreleased]: https://github.com/metinata/caffeinate/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/metinata/caffeinate/releases/tag/v0.1.0

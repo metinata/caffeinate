@@ -256,7 +256,7 @@ system held awake.
 
 ## Future work
 
-- winget and Scoop packages.
+- A Scoop package.
 - Publishing to crates.io.
 - Code signing for release binaries.
 - Power source change notifications (`PowerSettingRegisterNotification`) instead

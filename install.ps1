@@ -1,6 +1,6 @@
 # Installs caffeinate for Windows for the current user:
 #
-#     irm https://github.com/metinata/caffeinate-win/releases/latest/download/install.ps1 | iex
+#     irm https://github.com/metinata/caffeinate/releases/latest/download/install.ps1 | iex
 #
 # Downloads the latest release for this machine (x64 or ARM64), checks its
 # SHA-256 checksum, puts it in %LOCALAPPDATA%\Programs\caffeinate and adds that
@@ -16,11 +16,33 @@
     [Net.ServicePointManager]::SecurityProtocol =
         [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-    $release = 'https://github.com/metinata/caffeinate-win/releases/latest/download'
+    $release = 'https://github.com/metinata/caffeinate/releases/latest/download'
     $dir = Join-Path $env:LOCALAPPDATA 'Programs\caffeinate'
 
-    # A 32-bit PowerShell sees the machine's architecture in PROCESSOR_ARCHITEW6432.
-    $machine = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+    # The machine's architecture. An x64 PowerShell on ARM64 runs under emulation
+    # and sees AMD64 in the environment, so Windows is asked; IsWow64Process2
+    # exists from Windows 10 1709 on. Before that, a 32-bit PowerShell sees the
+    # machine's architecture in PROCESSOR_ARCHITEW6432.
+    $machine = try {
+        if (-not ('CaffeinateInstaller.Machine' -as [type])) {
+            Add-Type -Namespace CaffeinateInstaller -Name Machine -MemberDefinition @'
+[DllImport("kernel32.dll")]
+public static extern bool IsWow64Process2(IntPtr process, out ushort processMachine, out ushort nativeMachine);
+'@
+        }
+        $processMachine = [uint16]0; $nativeMachine = [uint16]0
+        # -1 stands for the current process.
+        if (-not [CaffeinateInstaller.Machine]::IsWow64Process2([IntPtr]-1, [ref]$processMachine, [ref]$nativeMachine)) {
+            throw 'IsWow64Process2 failed'
+        }
+        switch ($nativeMachine) {
+            0x8664 { 'AMD64' }
+            0xAA64 { 'ARM64' }
+            default { 'machine type 0x{0:X4}' -f $nativeMachine }
+        }
+    } catch {
+        if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+    }
     $arch = switch ($machine) {
         'AMD64' { 'x86_64' }
         'ARM64' { 'aarch64' }
@@ -43,10 +65,27 @@
 
         Expand-Archive -Path $zip -DestinationPath (Join-Path $temp 'files')
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        $exe = Join-Path $dir 'caffeinate.exe'
+        # Copies that earlier updates moved aside, once nothing runs them any more.
+        Get-ChildItem -Path $dir -Filter 'caffeinate.exe.*.old' |
+            Remove-Item -Force -ErrorAction SilentlyContinue
+        # A running caffeinate keeps its exe in use, but Windows lets a running
+        # exe be renamed, so it is moved aside first.
+        $old = $null
         try {
+            if (Test-Path $exe) {
+                $old = "$exe.$([Guid]::NewGuid().ToString('N')).old"
+                Rename-Item -Path $exe -NewName (Split-Path $old -Leaf)
+            }
             Copy-Item -Path (Join-Path $temp 'files\*') -Destination $dir -Force
         } catch {
-            throw "Cannot replace the files in ${dir}: $($_.Exception.Message) Stop caffeinate if it is running, and try again."
+            if ($old -and (Test-Path $old) -and -not (Test-Path $exe)) {
+                Rename-Item -Path $old -NewName 'caffeinate.exe'
+            }
+            throw "Cannot replace the files in ${dir}: $($_.Exception.Message)"
+        }
+        if ($old) {
+            Remove-Item -Path $old -Force -ErrorAction SilentlyContinue
         }
     } finally {
         Remove-Item -Path $temp -Recurse -Force -ErrorAction SilentlyContinue
@@ -57,22 +96,31 @@
     $environment = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
     try {
         $path = $environment.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
-        $added = ($path -split ';') -notcontains $dir
+        # Entries are compared as Windows reads them: with their variables
+        # expanded, and without quotes or a trailing backslash.
+        $present = ($path -split ';') | Where-Object {
+            [Environment]::ExpandEnvironmentVariables($_).Trim().Trim('"').TrimEnd('\') -eq $dir
+        }
+        $added = -not $present
         if ($added) {
             $environment.SetValue('Path', ($path.TrimEnd(';') + ";$dir").TrimStart(';'), 'ExpandString')
         }
     } finally {
         $environment.Close()
     }
-    if ($added) {
+    if (($env:Path -split ';') -notcontains $dir) {
         $env:Path = "$($env:Path.TrimEnd(';'));$dir"
+    }
+    if ($added) {
         # Tell Windows that the environment changed, so that terminals opened
         # from now on find caffeinate too.
         try {
-            Add-Type -Namespace CaffeinateInstaller -Name Win32 -MemberDefinition @'
+            if (-not ('CaffeinateInstaller.Win32' -as [type])) {
+                Add-Type -Namespace CaffeinateInstaller -Name Win32 -MemberDefinition @'
 [DllImport("user32.dll", CharSet = CharSet.Unicode)]
 public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, UIntPtr wParam, string lParam, uint flags, uint timeout, out UIntPtr result);
 '@
+            }
             $result = [UIntPtr]::Zero
             $HWND_BROADCAST = [IntPtr]0xffff; $WM_SETTINGCHANGE = 0x1A; $SMTO_ABORTIFHUNG = 2
             [void][CaffeinateInstaller.Win32]::SendMessageTimeout($HWND_BROADCAST, $WM_SETTINGCHANGE, [UIntPtr]::Zero, 'Environment', $SMTO_ABORTIFHUNG, 5000, [ref]$result)
