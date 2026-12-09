@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-09
+
+### Changed
+
+- The repository moved from `metinata/caffeinate-win` to `metinata/caffeinate`.
+  Old links, including the v0.1.0 downloads, redirect to the new place.
+- Updated the Windows API bindings to windows-sys 0.101.
+
 ### Fixed
 
 - The install script installs the ARM64 build on ARM64 machines also when it runs
@@ -42,5 +50,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   attestations, and a PowerShell installer that sets caffeinate up for the
   current user.
 
-[Unreleased]: https://github.com/metinata/caffeinate/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/metinata/caffeinate/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/metinata/caffeinate/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/metinata/caffeinate/releases/tag/v0.1.0

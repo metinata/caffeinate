@@ -13,7 +13,7 @@ body:
     attributes:
       label: caffeinate version
       description: The output of `caffeinate --version`.
-      placeholder: caffeinate 0.1.0
+      placeholder: caffeinate 0.1.1
     validations:
       required: true
 

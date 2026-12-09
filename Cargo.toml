@@ -1,6 +1,6 @@
 [package]
 name = "caffeinate-win"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "The macOS caffeinate command for Windows: keep the system and display awake from the command line"
